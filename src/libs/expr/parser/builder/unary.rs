@@ -172,32 +172,7 @@ mod tests {
 
     #[test]
     fn test_unary_not_with_comparison() {
-        // "not" has higher precedence than comparison, so "not @1 > 5" parses as "(not @1) > 5"
-        let expr = parse("not @1 > 5").unwrap();
-        match expr {
-            Expr::Binary {
-                op: bin_op, left, ..
-            } => {
-                assert!(matches!(
-                    bin_op,
-                    crate::libs::expr::parser::ast::BinaryOp::Gt
-                ));
-                // left side should be "not @1"
-                match left.as_ref() {
-                    Expr::Unary { op, expr } => {
-                        assert!(matches!(op, UnaryOp::Not));
-                        assert!(matches!(
-                            expr.as_ref(),
-                            Expr::ColumnRef(ColumnRef::Index(1))
-                        ));
-                    }
-                    _ => {
-                        panic!("Expected Unary expression on left side, got {:?}", left)
-                    }
-                }
-            }
-            _ => panic!("Expected Binary expression, got {:?}", expr),
-        }
+        assert_eq!(parse("not @1 > 5").unwrap(), parse("not (@1 > 5)").unwrap());
     }
 
     #[test]

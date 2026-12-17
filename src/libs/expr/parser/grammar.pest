@@ -99,7 +99,7 @@ op_mod = { "%" }
 op_pow = { "**" }
 
 // Unary
-op_not = { "not" }
+op_not = @{ "not" ~ !ident_char }
 op_neg = { "-" }
 
 // Pipe
@@ -169,13 +169,14 @@ postfix = _{ chainable ~ ("." ~ method_call)* }
 chainable = _{ func_call | primary }
 
 // Unary expressions
-unary = { (op_not | op_neg)* ~ postfix }
+unary = { op_neg* ~ power }
 
 // Power
-power = { unary ~ (op_pow ~ unary)* }
+operand = { postfix }
+power = { operand ~ (op_pow ~ unary)? }
 
 // Multiplicative
-multiplicative = { power ~ ((op_mul | op_div | op_mod) ~ power)* }
+multiplicative = { unary ~ ((op_mul | op_div | op_mod) ~ unary)* }
 
 // Additive
 additive = { multiplicative ~ ((op_add | op_sub) ~ multiplicative)* }
@@ -189,7 +190,8 @@ str_comparison_op = _{ op_str_eq | op_str_ne | op_str_lt | op_str_le | op_str_gt
 comparison = { concat ~ ((comparison_op | str_comparison_op) ~ concat)? }
 
 // Logical AND
-logical_and = { comparison ~ (op_and ~ comparison)* }
+logical_not = { op_not* ~ comparison }
+logical_and = { logical_not ~ (op_and ~ logical_not)* }
 
 // Logical OR
 logical_or = { logical_and ~ (op_or ~ logical_and)* }

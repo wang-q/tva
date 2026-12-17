@@ -193,3 +193,11 @@ Key behaviors:
 - **Streaming**: All expressions are evaluated per row during streaming
 - **Persistent variables**: Variables starting with `__` (e.g., `@__total`) persist across rows,
   useful for running totals
+
+### Multiple inputs with headers
+
+With `-H`, each file supplies its own column names. A named reference follows
+the column across files. Numeric references use the physical input order.
+Local bindings shadow columns of the same name. The first file determines
+the output header. Filter, extend and mutate accept reordered columns and
+emit them in the first file's order. These modes reject incompatible headers.

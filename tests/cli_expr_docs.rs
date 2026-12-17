@@ -454,3 +454,13 @@ fn test_complex_conditional_logic() {
         stdout
     );
 }
+
+#[test_case("not 1 == 0", "true")]
+#[test_case("2 ** 3 ** 2", "512")]
+#[test_case("-2 ** 2", "-4")]
+#[test_case("(-2) ** 2", "4"; "grouped")]
+#[test_case("2 ** -2", "0.25")]
+fn perl_precedence(expr: &str, expected: &str) {
+    let (stdout, _) = TvaCmd::new().args(&["expr", &format!("-E={expr}")]).run();
+    assert_eq!(stdout.trim(), expected);
+}

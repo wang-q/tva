@@ -2,11 +2,10 @@ use clap::builder::PossibleValue;
 use clap::*;
 
 use crate::libs::cli::{build_header_config, expr_common_args, get_delimiter};
+use crate::libs::expr::parse_cached;
 use crate::libs::expr::runtime;
 use crate::libs::expr::runtime::value::Value;
-use crate::libs::expr::{fold_constants, parse_cached, resolve_columns};
 use crate::libs::io::map_io_err;
-use crate::libs::tsv::header::HeaderMode;
 use crate::libs::tsv::reader::TsvReader;
 use crate::libs::tsv::record::{Row, TsvRow};
 use ahash::{HashMap, HashMapExt};
@@ -95,7 +94,7 @@ pub fn execute_with_mode(args: &ArgMatches, mode: &str) -> anyhow::Result<()> {
     let mutate_mode = mode == "mutate" || mode == "u";
 
     // Parse the expression with caching
-    let mut parsed_expr = parse_cached(&expr_str)
+    let parsed_expr = parse_cached(&expr_str)
         .map_err(|e| anyhow::anyhow!("Failed to parse expression: {}", e))?;
 
     // For mutate mode, validate that expression has 'as @column' binding
@@ -233,8 +232,7 @@ pub fn execute_with_mode(args: &ArgMatches, mode: &str) -> anyhow::Result<()> {
 
     let opt_delimiter = get_delimiter(args, "delimiter")?;
 
-    let mut header_written = false;
-    let mut headers: Vec<String> = Vec::new();
+    let mut output_headers: Option<Vec<String>> = None;
 
     // Create shared globals for cross-row persistence across all files
     let globals = std::rc::Rc::new(std::cell::RefCell::new(HashMap::new()));
@@ -245,64 +243,52 @@ pub fn execute_with_mode(args: &ArgMatches, mode: &str) -> anyhow::Result<()> {
         let filename = input.name.clone();
         let mut tsv_reader = TsvReader::with_capacity(input.reader, 512 * 1024);
 
+        // Keep names intact so local bindings take precedence over input fields.
+        let mut headers = Vec::new();
+        let mut order = None;
         if has_header {
-            if !header_written {
-                // First file: read header
-                let header_result = tsv_reader
-                    .read_header_mode(header_config.mode)
-                    .map_err(map_io_err)?;
-
-                if let Some(info) = header_result {
-                    // Parse column names from column_names_line or first line
-                    let header_line = info
-                        .column_names_line
-                        .as_ref()
-                        .or(info.lines.first())
-                        .cloned()
-                        .unwrap_or_default();
-                    headers = String::from_utf8_lossy(&header_line)
-                        .split(|c| c == opt_delimiter as char)
-                        .map(|s| s.to_string())
-                        .collect();
-
-                    // Write header (before resolve_columns to preserve column names)
-                    if filter_mode || mutate_mode {
-                        // In filter and mutate mode, preserve original header
-                        writeln!(writer, "{}", headers.join("\t"))?;
-                    } else if add_mode {
-                        // Add mode: append expression header names to original headers
-                        let header_names = parsed_expr.header_names(&headers);
-                        if header_names.is_empty() {
-                            writeln!(writer, "{}", headers.join("\t"))?;
-                        } else {
-                            writeln!(
-                                writer,
-                                "{}\t{}",
-                                headers.join("\t"),
-                                header_names.join("\t")
-                            )?;
-                        }
-                    } else {
-                        // Generate header names using the new header_names() method
-                        // This handles as @name, @column_name, @1 with headers, etc.
-                        // For list expressions like [@a, @b], returns ["a", "b"]
-                        let header_names = parsed_expr.header_names(&headers);
-                        writeln!(writer, "{}", header_names.join("\t"))?;
+            let Some(info) = tsv_reader
+                .read_header_mode(header_config.mode)
+                .map_err(map_io_err)?
+            else {
+                continue;
+            };
+            let line = info
+                .column_names_line
+                .as_ref()
+                .or(info.lines.first())
+                .ok_or_else(|| anyhow::anyhow!("Missing header in {filename}"))?;
+            headers = String::from_utf8_lossy(line)
+                .split(opt_delimiter as char)
+                .map(str::to_owned)
+                .collect();
+            let keep_fields = filter_mode || mutate_mode || add_mode;
+            if let Some(first) = &output_headers {
+                if keep_fields && first != &headers {
+                    let mut positions = HashMap::new();
+                    for (i, key) in headers.iter().enumerate().rev() {
+                        positions.entry(key).or_insert_with(Vec::new).push(i);
                     }
-                    header_written = true;
-
-                    // Optimize expression: resolve column names to indices
-                    resolve_columns(&mut parsed_expr, &headers).map_err(|e| {
-                        anyhow::anyhow!("Failed to resolve columns: {}", e)
-                    })?;
-                    // Fold constant expressions for better performance
-                    fold_constants(&mut parsed_expr);
+                    let indices = first
+                        .iter()
+                        .map(|key| positions.get_mut(key)?.pop())
+                        .collect::<Option<Vec<_>>>();
+                    order =
+                        Some(indices.filter(|v| v.len() == headers.len()).ok_or_else(
+                            || anyhow::anyhow!("Incompatible header in {filename}"),
+                        )?);
                 }
             } else {
-                // Subsequent files: skip header
-                let _ = tsv_reader
-                    .read_header_mode(HeaderMode::FirstLine)
-                    .map_err(map_io_err)?;
+                let mut names = if keep_fields {
+                    headers.clone()
+                } else {
+                    Vec::new()
+                };
+                if !filter_mode && !mutate_mode {
+                    names.extend(parsed_expr.header_names(&headers));
+                }
+                writeln!(writer, "{}", names.join("\t"))?;
+                output_headers = Some(headers.clone());
             }
         }
 
@@ -345,47 +331,42 @@ pub fn execute_with_mode(args: &ArgMatches, mode: &str) -> anyhow::Result<()> {
                     return Ok(());
                 }
 
-                // Filter mode: only output rows where expression evaluates to true
-                if filter_mode_flag {
-                    if result.as_bool() {
-                        // Output original row
-                        writeln!(writer, "{}", fields.join("\t"))
-                            .map_err(|e| std::io::Error::other(e.to_string()))?;
-                    }
+                if filter_mode_flag && !result.as_bool() {
                     return Ok(());
                 }
-
-                // Add mode: append expression result to original row
-                if add_mode_flag {
-                    let result_str = value_to_output(&result);
-                    if result_str.is_empty() {
-                        writeln!(writer, "{}", fields.join("\t"))
-                            .map_err(|e| std::io::Error::other(e.to_string()))?;
-                    } else {
-                        writeln!(writer, "{}\t{}", fields.join("\t"), result_str)
-                            .map_err(|e| std::io::Error::other(e.to_string()))?;
+                if filter_mode_flag || add_mode_flag || mutate_mode_flag {
+                    let mut fields = fields;
+                    if let (true, Some(target)) = (mutate_mode_flag, mutate_target_ref) {
+                        let field = headers
+                            .iter()
+                            .position(|col| col == target)
+                            .and_then(|i| fields.get_mut(i))
+                            .ok_or_else(|| {
+                                std::io::Error::other(format!(
+                                    "mutate target column '{}' not found",
+                                    target
+                                ))
+                            })?;
+                        *field = value_to_output(&result);
                     }
-                    return Ok(());
-                }
-
-                // Mutate mode: modify the specified column
-                if mutate_mode_flag {
-                    if let Some(target) = mutate_target_ref {
-                        let target_idx = headers.iter().position(|col| col == target);
-                        if let Some(idx) = target_idx {
-                            let mut new_row = fields.clone();
-                            if idx < new_row.len() {
-                                new_row[idx] = value_to_output(&result);
-                            }
-                            writeln!(writer, "{}", new_row.join("\t"))
-                                .map_err(|e| std::io::Error::other(e.to_string()))?;
-                        } else {
-                            return Err(std::io::Error::other(format!(
-                                "mutate target column '{}' not found",
-                                target
-                            )));
+                    if let Some(indices) = &order {
+                        if indices.len() != fields.len() {
+                            return Err(std::io::Error::other(
+                                "Row width differs from reordered header",
+                            ));
+                        }
+                        fields = indices
+                            .iter()
+                            .map(|&i| std::mem::take(&mut fields[i]))
+                            .collect();
+                    }
+                    if add_mode_flag {
+                        let extra = value_to_output(&result);
+                        if !extra.is_empty() {
+                            fields.push(extra);
                         }
                     }
+                    writeln!(writer, "{}", fields.join("\t"))?;
                     return Ok(());
                 }
 

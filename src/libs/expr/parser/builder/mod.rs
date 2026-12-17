@@ -38,7 +38,9 @@ pub fn build_expr(pair: Pair<super::Rule>) -> Result<Expr, ParseError> {
         super::Rule::additive => build_additive(pair),
         super::Rule::multiplicative => build_multiplicative(pair),
         super::Rule::power => build_power(pair),
-        super::Rule::unary => build_unary(pair),
+        super::Rule::operand | super::Rule::logical_not | super::Rule::unary => {
+            build_unary(pair)
+        }
         super::Rule::postfix => build_postfix(pair),
         super::Rule::primary => build_primary(pair),
         super::Rule::func_call => build_func_call(pair),

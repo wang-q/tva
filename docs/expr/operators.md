@@ -5,8 +5,8 @@ TVA provides a comprehensive set of operators for arithmetic, string, comparison
 ## Operator Precedence (high to low)
 
 1. `()` - Grouping
-2. `-` (unary) - Negation
-3. `**` - Power
+2. `**` - Power (right associative)
+3. `-` (unary) - Negation
 4. `*`, `/`, `%` - Multiply, Divide, Modulo
 5. `+`, `-` (binary) - Add, Subtract
 6. `++` - String concatenation
@@ -274,3 +274,10 @@ tva expr -E '1 + 2 | int()'         # Returns: 3
 3. **Use short-circuit for safety**: `not @col or expensive_operation()`
 4. **Chain with pipes**: `@data | trim() | lower()` is more readable than `lower(trim(@data))`
 
+
+## Migrating precedence-sensitive expressions
+
+Power binds more tightly than unary minus. Use `(-2) ** 2` for 4 and `-2 ** 2` for -4.
+Write `(2 ** 3) ** 2` for 64. Without parentheses the result is 512.
+Comparisons bind more tightly than `not`, so `not 1 == 0` means `not (1 == 0)`.
+Use `(not 1) == 0` to negate only the first operand.

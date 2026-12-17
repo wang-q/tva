@@ -523,27 +523,10 @@ mod tests {
 
     #[test]
     fn test_power_chain() {
-        let expr = parse("2 ** 3 ** 2").unwrap();
-        // Should be left-associative: (2 ** 3) ** 2
-        match expr {
-            Expr::Binary { op, left, right } => {
-                assert!(matches!(op, BinaryOp::Pow));
-                assert!(matches!(right.as_ref(), Expr::Int(2)));
-                match left.as_ref() {
-                    Expr::Binary {
-                        op: inner_op,
-                        left: inner_left,
-                        right: inner_right,
-                    } => {
-                        assert!(matches!(inner_op, BinaryOp::Pow));
-                        assert!(matches!(inner_left.as_ref(), Expr::Int(2)));
-                        assert!(matches!(inner_right.as_ref(), Expr::Int(3)));
-                    }
-                    _ => panic!("Expected nested Binary expression"),
-                }
-            }
-            _ => panic!("Expected Binary expression"),
-        }
+        assert_eq!(
+            parse("2 ** 3 ** 2").unwrap(),
+            parse("2 ** (3 ** 2)").unwrap()
+        );
     }
 
     #[test]
