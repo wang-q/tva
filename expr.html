@@ -15,8 +15,8 @@
         <link rel="icon" href="favicon-de23e50b.svg">
         <link rel="shortcut icon" href="favicon-8114d1fc.png">
         <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-0392ca55.css">
-        <link rel="stylesheet" href="css/chrome-fc474251.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
         <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
 
         <!-- Fonts -->
@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-d7e1ae5d.js";
+            window.path_to_searchindex_js = "searchindex-314a3813.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-fec217f2.js"></script>
@@ -331,6 +331,12 @@ or calculations.</li>
 <li><strong>Persistent variables</strong>: Variables starting with <code>__</code> (e.g., <code>@__total</code>) persist across rows,
 useful for running totals</li>
 </ul>
+<h3 id="multiple-inputs-with-headers"><a class="header" href="#multiple-inputs-with-headers">Multiple inputs with headers</a></h3>
+<p>With <code>-H</code>, each file supplies its own column names. A named reference follows
+the column across files. Numeric references use the physical input order.
+Local bindings shadow columns of the same name. The first file determines
+the output header. Filter, extend and mutate accept reordered columns and
+emit them in the first file’s order. These modes reject incompatible headers.</p>
 
                     </main>
 
@@ -380,7 +386,7 @@ useful for running totals</li>
 
         <script src="clipboard-1626706a.min.js"></script>
         <script src="highlight-abc7f01d.js"></script>
-        <script src="book-c22b7243.js"></script>
+        <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
 

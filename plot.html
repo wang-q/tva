@@ -15,8 +15,8 @@
         <link rel="icon" href="favicon-de23e50b.svg">
         <link rel="shortcut icon" href="favicon-8114d1fc.png">
         <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-0392ca55.css">
-        <link rel="stylesheet" href="css/chrome-fc474251.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
         <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
 
         <!-- Fonts -->
@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-d7e1ae5d.js";
+            window.path_to_searchindex_js = "searchindex-314a3813.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-fec217f2.js"></script>
@@ -247,7 +247,7 @@ columns to visual aesthetics (position, color) and renders the chart using ASCII
 color.</p>
 <pre><code class="language-bash">tva plot point tests/data/plot/iris.tsv -x petal_length -y petal_width --color label --cols 1.0 --rows 1.0
 </code></pre>
-<p><img src="images/plot_point_iris_color.png" alt="iris scatter plot with color"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/plot_point_iris_color.png" alt="iris scatter plot with color"><span class="img-wrapper"><img src="images/plot_point_iris_color.png" alt="iris scatter plot with color"></span></label></p>
 <p>This creates a scatter plot with three colors, one for each iris species (setosa, versicolor,
 virginica).</p>
 <p>The output will show three distinct clusters with different markers/colors:</p>
@@ -260,10 +260,10 @@ virginica).</p>
 <p>Use the <code>-l</code> or <code>--line</code> flag to connect points with lines instead of drawing individual points.</p>
 <pre><code class="language-bash">tva plot point tests/data/plot/iris.tsv -x sepal_length -y sepal_width --line --cols 1.0 --rows 1.0
 </code></pre>
-<p><img src="images/plot_point_iris_line.png" alt="iris line plot"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/plot_point_iris_line.png" alt="iris line plot"><span class="img-wrapper"><img src="images/plot_point_iris_line.png" alt="iris line plot"></span></label></p>
 <pre><code class="language-bash">tva plot point tests/data/plot/iris.tsv -x sepal_length -y sepal_width --path --cols 1.0 --rows 1.0
 </code></pre>
-<p><img src="images/plot_point_iris_path.png" alt="iris path plot"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/plot_point_iris_path.png" alt="iris path plot"><span class="img-wrapper"><img src="images/plot_point_iris_path.png" alt="iris path plot"></span></label></p>
 <h3 id="4-using-column-indices"><a class="header" href="#4-using-column-indices">4. Using Column Indices</a></h3>
 <p>You can use 1-based column indices instead of header names:</p>
 <pre><code class="language-bash">tva plot point tests/data/plot/iris.tsv -x 1 -y 3 --color 5
@@ -293,7 +293,7 @@ helps visualize trends in the data.</p>
 <p>When combined with <code>--color</code>, a separate regression line is drawn for each group:</p>
 <pre><code class="language-bash">tva plot point tests/data/plot/iris.tsv -x sepal_length -y petal_length -m dot  --color label --regression --cols 1.0 --rows 1.0
 </code></pre>
-<p><img src="images/plot_point_regression.png" alt="Regression lines with color grouping"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/plot_point_regression.png" alt="Regression lines with color grouping"><span class="img-wrapper"><img src="images/plot_point_regression.png" alt="Regression lines with color grouping"></span></label></p>
 <p>Note: <code>--regression</code> cannot be used with <code>--line</code> or <code>--path</code>.</p>
 <h3 id="8-handling-invalid-data"><a class="header" href="#8-handling-invalid-data">8. Handling Invalid Data</a></h3>
 <p>Use <code>--ignore</code> to skip rows with non-numeric values:</p>
@@ -385,14 +385,14 @@ commas.</li>
 <p>Use the <code>--color</code> option to create separate box plots for each category:</p>
 <pre><code class="language-bash">tva plot box tests/data/plot/iris.tsv -y sepal_length --color label --cols 1.0 --rows 1.0
 </code></pre>
-<p><img src="images/plot_box_grouped.png" alt="Grouped box plot by species"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/plot_box_grouped.png" alt="Grouped box plot by species"><span class="img-wrapper"><img src="images/plot_box_grouped.png" alt="Grouped box plot by species"></span></label></p>
 <p>This creates three box plots side by side, one for each iris species (setosa, versicolor,
 virginica).</p>
 <h4 id="3-multiple-columns"><a class="header" href="#3-multiple-columns">3. Multiple Columns</a></h4>
 <p>Plot multiple numeric columns for comparison:</p>
 <pre><code class="language-bash">tva plot box tests/data/plot/iris.tsv -y "sepal_length,sepal_width" --color label --cols 1.0 --rows 1.0
 </code></pre>
-<p><img src="images/plot_box_multiple.png" alt="Multiple columns box plot"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/plot_box_multiple.png" alt="Multiple columns box plot"><span class="img-wrapper"><img src="images/plot_box_multiple.png" alt="Multiple columns box plot"></span></label></p>
 <p>This creates four box plots side by side, one for each measurement column.</p>
 <h4 id="4-show-outliers"><a class="header" href="#4-show-outliers">4. Show Outliers</a></h4>
 <p>Display outlier points that fall beyond the whiskers:</p>
@@ -518,7 +518,7 @@ tva plot bin2d docs/data/diamonds.48.tsv -x x -y y --bins 30,15
 <p>Use a strategy to automatically determine the number of bins:</p>
 <pre><code class="language-bash">tva plot bin2d docs/data/diamonds.48.tsv -x x -y y --cols 1.0 --rows 1.0 -S freedman-diaconis
 </code></pre>
-<p><img src="images/plot_bin2d_diamonds.png" alt="bin2d diamonds heatmap"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/plot_bin2d_diamonds.png" alt="bin2d diamonds heatmap"><span class="img-wrapper"><img src="images/plot_bin2d_diamonds.png" alt="bin2d diamonds heatmap"></span></label></p>
 <p>Available strategies:</p>
 <ul>
 <li><code>freedman-diaconis</code>: Based on data distribution (robust to outliers)</li>
@@ -642,7 +642,7 @@ support for best results with Braille markers.</p>
 
         <script src="clipboard-1626706a.min.js"></script>
         <script src="highlight-abc7f01d.js"></script>
-        <script src="book-c22b7243.js"></script>
+        <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
 

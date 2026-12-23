@@ -15,8 +15,8 @@
         <link rel="icon" href="../favicon-de23e50b.svg">
         <link rel="shortcut icon" href="../favicon-8114d1fc.png">
         <link rel="stylesheet" href="../css/variables-8adf115d.css">
-        <link rel="stylesheet" href="../css/general-0392ca55.css">
-        <link rel="stylesheet" href="../css/chrome-fc474251.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
         <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
 
         <!-- Fonts -->
@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-d7e1ae5d.js";
+            window.path_to_searchindex_js = "../searchindex-314a3813.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-fec217f2.js"></script>
@@ -185,8 +185,8 @@
 <h2 id="operator-precedence-high-to-low"><a class="header" href="#operator-precedence-high-to-low">Operator Precedence (high to low)</a></h2>
 <ol>
 <li><code>()</code> - Grouping</li>
+<li><code>**</code> - Power (right associative)</li>
 <li><code>-</code> (unary) - Negation</li>
-<li><code>**</code> - Power</li>
 <li><code>*</code>, <code>/</code>, <code>%</code> - Multiply, Divide, Modulo</li>
 <li><code>+</code>, <code>-</code> (binary) - Add, Subtract</li>
 <li><code>++</code> - String concatenation</li>
@@ -400,6 +400,11 @@ tva expr -E '1 + 2 | int()'         # Returns: 3
 <li><strong>Use short-circuit for safety</strong>: <code>not @col or expensive_operation()</code></li>
 <li><strong>Chain with pipes</strong>: <code>@data | trim() | lower()</code> is more readable than <code>lower(trim(@data))</code></li>
 </ol>
+<h2 id="migrating-precedence-sensitive-expressions"><a class="header" href="#migrating-precedence-sensitive-expressions">Migrating precedence-sensitive expressions</a></h2>
+<p>Power binds more tightly than unary minus. Use <code>(-2) ** 2</code> for 4 and <code>-2 ** 2</code> for -4.
+Write <code>(2 ** 3) ** 2</code> for 64. Without parentheses the result is 512.
+Comparisons bind more tightly than <code>not</code>, so <code>not 1 == 0</code> means <code>not (1 == 0)</code>.
+Use <code>(not 1) == 0</code> to negate only the first operand.</p>
 
                     </main>
 
@@ -449,7 +454,7 @@ tva expr -E '1 + 2 | int()'         # Returns: 3
 
         <script src="../clipboard-1626706a.min.js"></script>
         <script src="../highlight-abc7f01d.js"></script>
-        <script src="../book-c22b7243.js"></script>
+        <script src="../book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
 
