@@ -130,3 +130,112 @@ fn reverse_header_hash1_multi_file() {
 
     assert_eq!(stdout, expected);
 }
+
+// ============================================================================
+// Gzip Input Tests
+// ============================================================================
+
+fn gzip_bytes(input: &[u8]) -> Vec<u8> {
+    use flate2::{write::GzEncoder, Compression};
+    use std::io::Write;
+    let mut enc = GzEncoder::new(Vec::new(), Compression::default());
+    enc.write_all(input).unwrap();
+    enc.finish().unwrap()
+}
+
+#[test_case("a\t1\nb\t2\n", &[], "b\t2\na\t1\n"; "basic")]
+#[test_case("h\tv\na\t1\nb\t2\n", &["--header"], "h\tv\nb\t2\na\t1\n"; "header")]
+#[test_case("# note\nh\tv\na\t1\nb\t2\n", &["--header-hash1"], "# note\nh\tv\nb\t2\na\t1\n"; "hash1")]
+#[test_case("", &[], ""; "empty")]
+#[test_case("a\r\nb\r\n", &["--no-mmap"], "b\r\na\r\n"; "crlf_fallback")]
+#[test_case("1\n2", &[], "21\n"; "unterminated")]
+fn reverse_gzip(input: &str, extra: &[&str], expected: &str) {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("input.tsv.gz");
+    fs::write(&path, gzip_bytes(input.as_bytes())).unwrap();
+    let mut args = vec!["reverse"];
+    args.extend_from_slice(extra);
+    args.push(path.to_str().unwrap());
+    TvaCmd::new()
+        .args(&args)
+        .assert()
+        .success()
+        .stdout(expected.to_owned());
+}
+
+#[test]
+fn reverse_gzip_members() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("input.tsv.gz");
+    let mut bytes = gzip_bytes(b"a\n");
+    bytes.extend(gzip_bytes(b"b\n"));
+    fs::write(&path, bytes).unwrap();
+    TvaCmd::new()
+        .args(&["reverse", path.to_str().unwrap()])
+        .assert()
+        .success()
+        .stdout("b\na\n");
+}
+
+#[test]
+fn reverse_gzip_truncated() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("input.tsv.gz");
+    let mut bytes = gzip_bytes(b"a\nb\n");
+    bytes.truncate(bytes.len() - 3);
+    fs::write(&path, bytes).unwrap();
+    TvaCmd::new()
+        .args(&["reverse", path.to_str().unwrap()])
+        .assert()
+        .failure()
+        .stdout("");
+}
+
+#[test_case(true; "gzip_first")]
+#[test_case(false; "gzip_second")]
+fn reverse_gzip_multi_file(gzip_first: bool) {
+    let dir = tempfile::tempdir().unwrap();
+    let compressed = dir.path().join("input.tsv.gz");
+    let plain = dir.path().join("input.tsv");
+    if gzip_first {
+        fs::write(&compressed, gzip_bytes(b"H\n1\n")).unwrap();
+        fs::write(&plain, b"2\n3\n").unwrap();
+    } else {
+        fs::write(&plain, b"H\n1\n").unwrap();
+        fs::write(&compressed, gzip_bytes(b"2\n3\n")).unwrap();
+    }
+    let (a, b) = if gzip_first {
+        (&compressed, &plain)
+    } else {
+        (&plain, &compressed)
+    };
+    TvaCmd::new()
+        .args(&[
+            "reverse",
+            "--header",
+            a.to_str().unwrap(),
+            b.to_str().unwrap(),
+        ])
+        .assert()
+        .success()
+        .stdout("H\n1\n3\n2\n");
+}
+
+#[test]
+fn reverse_gzip_outfile() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("input.tsv.gz");
+    let output = dir.path().join("output.tsv");
+    fs::write(&input, gzip_bytes(b"a\nb\n")).unwrap();
+    TvaCmd::new()
+        .args(&[
+            "reverse",
+            "--outfile",
+            output.to_str().unwrap(),
+            input.to_str().unwrap(),
+        ])
+        .assert()
+        .success()
+        .stdout("");
+    assert_eq!(fs::read(output).unwrap(), b"b\na\n");
+}

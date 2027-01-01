@@ -3,8 +3,10 @@ use crate::libs::tsv::header::HeaderConfig;
 use clap::*;
 use memchr::memrchr_iter;
 use memmap2::Mmap;
+use std::ffi::OsStr;
 use std::fs::File;
 use std::io::{stdin, Read, Write};
+use std::path::Path;
 
 pub fn make_subcommand() -> Command {
     Command::new("reverse")
@@ -158,6 +160,10 @@ pub fn execute(args: &ArgMatches) -> anyhow::Result<()> {
         if infile == "stdin" {
             let mut buf = Vec::new();
             stdin().read_to_end(&mut buf)?;
+            process_buffer(&mut writer, &buf, &header_config, &mut header_printed)?;
+        } else if Path::new(&infile).extension() == Some(OsStr::new("gz")) {
+            let mut buf = Vec::new();
+            crate::libs::io::raw_reader(&infile)?.read_to_end(&mut buf)?;
             process_buffer(&mut writer, &buf, &header_config, &mut header_printed)?;
         } else {
             let file = File::open(&infile)?;
